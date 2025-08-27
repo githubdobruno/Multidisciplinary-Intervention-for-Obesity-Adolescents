@@ -1,0 +1,831 @@
+#Project Multidisciplinary Intervention with and without Exercise Training in adolescents with obesity
+
+#Age, Weight, BMI, Sum of skinfolds, Waist circumference, Hip Circumference, Self-steem, Self-efficacy, Bullying, BSQ, Silhuetas
+
+if (!require("pacman")) install.packages
+pacman::p_load(readxl, plyr, lme4, car, broom, ggplot2, psych, Hmisc, tableone, gvlma, mice, emmeans)
+
+setwd("/Users/remigio/Desktop")
+
+data <- read_excel("yara.xlsx")
+
+data$trt[data$trt==1]<- "Multidisciplinary + EXERCISE"
+data$trt[data$trt==2]<- "Multidisciplinary"
+
+data$sex[data$sex==1]<- "Girls"
+data$sex[data$sex==2]<- "Boys"
+
+colnames(data)
+
+data <- data[c(1,2,3,4,5,12,13,15,19,21,24,32:36)]
+
+colnames(data)
+
+varying <- data[c(1,3,6,8:16:length(data))]
+baseline <- subset(data[-c(6,8:16:length(data))],time==1)
+
+varying.1 <- subset(varying, time==0)
+varying.2 <- subset(varying, time==1)
+varying.3 <- subset(varying, time==2)
+
+colnames(varying.1) <- paste(colnames(varying.1),"1", sep=".")
+colnames(varying.2) <- paste(colnames(varying.2),"2", sep=".")
+colnames(varying.3) <- paste(colnames(varying.3),"3", sep=".")
+
+library(dplyr)
+
+wide.data <- left_join(baseline,varying.1,by=c("id"="id.1")) %>%
+  left_join(.,varying.2,by=c("id"="id.2")) %>%
+  left_join(.,varying.3,by=c("id"="id.3"))
+detach("package:dplyr", unload=TRUE)
+
+
+library(psych)
+
+Baseline <- subset(data, time == 0)
+colnames(Baseline)
+
+table.one.vars<- dput(names(Baseline[c(5:16)]))
+table.one.catVars<-dput(names(Baseline[c(2,3,4)]))
+
+Table1_group<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars ,strata="trt",Baseline) 
+print(Table1_group,contDigits=2,missing=TRUE,quote=TRUE)
+
+Table1_all<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars, data= Baseline) 
+print(Table1_all,contDigits=2,missing=TRUE,quote=TRUE)
+
+TableCat <- Baseline[c(2,3,4)] 
+colnames(TableCat)
+Table1_all<-CreateTableOne(factorVars=table.one.catVars, data= TableCat) 
+print(Table1_all,contDigits=1,missing=TRUE,quote=TRUE)
+summary(Table1_all)
+
+
+#DESCRIPTIVE ANALYSIS BY GROUP AND FOR ALL PARTICIPANTS (FOLLOW-UP 12 SEMANAS)
+
+Follow12 <- subset(data, time == 1)
+
+table.one.vars<- dput(names(Follow12[c(5:16)]))
+
+Table1_group<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars ,strata="trt",Follow12) 
+print(Table1_group,contDigits=2,missing=TRUE,quote=TRUE)
+
+Table1_all<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars, data= Follow12) 
+print(Table1_all,contDigits=2,missing=TRUE,quote=TRUE)
+
+TableCat <- Follow12[c(2,3,4)] 
+colnames(TableCat)
+Table1_all<-CreateTableOne(factorVars=table.one.catVars, data= TableCat) 
+print(Table1_all,contDigits=1,missing=TRUE,quote=TRUE)
+summary(Table1_all)
+
+#DESCRIPTIVE ANALYSIS BY GROUP AND FOR ALL PARTICIPANTS (FOLLOW-UP 24 SEMANAS)
+
+Follow24 <- subset(data, time == 2)
+
+table.one.vars<- dput(names(Follow24[c(5:16)]))
+
+Table1_group<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars ,strata="trt",Follow24) 
+print(Table1_group,contDigits=2,missing=TRUE,quote=TRUE)
+
+Table1_all<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars, data= Follow24) 
+print(Table1_all,contDigits=2,missing=TRUE,quote=TRUE)
+
+TableCat <- Follow24[c(2,3,4)] 
+colnames(TableCat)
+Table1_all<-CreateTableOne(factorVars=table.one.catVars, data= TableCat) 
+print(Table1_all,contDigits=1,missing=TRUE,quote=TRUE)
+summary(Table1_all)
+
+
+library(psych)
+
+Baseline <- subset(data, time == 0)
+Baseline_INT <- subset(Baseline, trt == 'Multidisciplinary + EXERCISE')
+Baseline_CON <-subset(Baseline, trt == 'Multidisciplinary')
+
+#DESCRIPTIVE ANALYSIS BY GROUP ACCORDING TO SEX (BASELINE)
+
+#MULTIDISCIPLINARY + EXERCISE
+
+describeBy(Baseline_INT$age, Baseline_INT$sex)
+describeBy(Baseline_INT$weight, Baseline_INT$sex)
+describeBy(Baseline_INT$height, Baseline_INT$sex)
+describeBy(Baseline_INT$BMI, Baseline_INT$sex)
+describeBy(Baseline_INT$waist, Baseline_INT$sex)
+describeBy(Baseline_INT$hip, Baseline_INT$sex)
+describeBy(Baseline_INT$total_skinfold, Baseline_INT$sex)
+describeBy(Baseline_INT$BSB, Baseline_INT$sex)
+describeBy(Baseline_INT$silhouette, Baseline_INT$sex)
+describeBy(Baseline_INT$self_efficacy, Baseline_INT$sex)
+describeBy(Baseline_INT$self_esteem, Baseline_INT$sex)
+describeBy(Baseline_INT$bullying, Baseline_INT$sex)
+
+
+#MULTIDISCIPLINARY
+
+describeBy(Baseline_CON$age, Baseline_CON$sex)
+describeBy(Baseline_CON$weight, Baseline_CON$sex)
+describeBy(Baseline_CON$height, Baseline_CON$sex)
+describeBy(Baseline_CON$BMI, Baseline_CON$sex)
+describeBy(Baseline_CON$waist, Baseline_CON$sex)
+describeBy(Baseline_CON$hip, Baseline_CON$sex)
+describeBy(Baseline_CON$total_skinfold, Baseline_CON$sex)
+describeBy(Baseline_CON$BSB, Baseline_CON$sex)
+describeBy(Baseline_CON$silhouette, Baseline_CON$sex)
+describeBy(Baseline_CON$self_efficacy, Baseline_CON$sex)
+describeBy(Baseline_CON$self_esteem, Baseline_CON$sex)
+describeBy(Baseline_CON$bullying, Baseline_CON$sex)
+
+
+Timepoint2 <- subset(data, time == 1)
+Timepoint2_INT <- subset(Timepoint2, trt == 'Multidisciplinary + EXERCISE')
+Timepoint2_CON <-subset(Timepoint2, trt == 'Multidisciplinary')
+
+#DESCRIPTIVE ANALYSIS BY GROUP ACCORDING TO SEX (12-WEEKS)
+
+#MULTIDISCIPLINARY + EXERCISE
+
+describeBy(Timepoint2_INT$age, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$weight, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$height, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$BMI, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$waist, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$hip, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$total_skinfold, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$BSB, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$silhouette, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$self_efficacy, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$self_esteem, Timepoint2_INT$sex)
+describeBy(Timepoint2_INT$bullying, Timepoint2_INT$sex)
+
+
+#MULTIDISCIPLINARY
+
+describeBy(Timepoint2_CON$age, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$weight, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$height, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$BMI, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$waist, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$hip, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$total_skinfold, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$BSB, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$silhouette, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$self_efficacy, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$self_esteem, Timepoint2_CON$sex)
+describeBy(Timepoint2_CON$bullying, Timepoint2_CON$sex)
+
+
+Timepoint3 <- subset(data, time == 2)
+Timepoint3_INT <- subset(Timepoint3, trt == 'Multidisciplinary + EXERCISE')
+Timepoint3_CON <-subset(Timepoint3, trt == 'Multidisciplinary')
+
+#DESCRIPTIVE ANALYSIS BY GROUP ACCORDING TO SEX (12-WEEKS)
+
+#MULTIDISCIPLINARY + EXERCISE
+
+describeBy(Timepoint3_INT$age, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$weight, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$height, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$BMI, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$waist, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$hip, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$total_skinfold, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$BSB, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$silhouette, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$self_efficacy, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$self_esteem, Timepoint3_INT$sex)
+describeBy(Timepoint3_INT$bullying, Timepoint3_INT$sex)
+
+
+#MULTIDISCIPLINARY
+
+describeBy(Timepoint3_CON$age, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$weight, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$height, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$BMI, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$waist, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$hip, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$total_skinfold, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$BSB, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$silhouette, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$self_efficacy, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$self_esteem, Timepoint3_CON$sex)
+describeBy(Timepoint3_CON$bullying, Timepoint3_CON$sex)
+
+
+######## Descriptive analysis according to SEX of participants ############
+
+
+BaselineSEX <- subset(data, time == 0)
+colnames(BaselineSEX)
+
+table.one.vars<- dput(names(BaselineSEX[c(5:16)]))
+table.one.catVars<-dput(names(BaselineSEX[c(2,3,4)]))
+
+Table1_group<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars ,strata="sex",BaselineSEX) 
+print(Table1_group,contDigits=2,missing=TRUE,quote=TRUE)
+
+Table1_all<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars, data= BaselineSEX) 
+print(Table1_all,contDigits=2,missing=TRUE,quote=TRUE)
+
+TableCat <- BaselineSEX[c(2,3,4)] 
+colnames(TableCat)
+Table1_all<-CreateTableOne(factorVars=table.one.catVars, data= TableCat) 
+print(Table1_all,contDigits=1,missing=TRUE,quote=TRUE)
+summary(Table1_all)
+
+
+#DESCRIPTIVE ANALYSIS BY GROUP AND FOR ALL PARTICIPANTS (FOLLOW-UP 12 SEMANAS)
+
+Follow12SEX <- subset(data, time == 1)
+
+table.one.vars<- dput(names(Follow12SEX[c(5:16)]))
+
+Table1_group<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars ,strata="sex",Follow12SEX) 
+print(Table1_group,contDigits=2,missing=TRUE,quote=TRUE)
+
+Table1_all<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars, data= Follow12SEX) 
+print(Table1_all,contDigits=2,missing=TRUE,quote=TRUE)
+
+TableCat <- Follow12SEX[c(2,3,4)] 
+colnames(TableCat)
+Table1_all<-CreateTableOne(factorVars=table.one.catVars, data= TableCat) 
+print(Table1_all,contDigits=1,missing=TRUE,quote=TRUE)
+summary(Table1_all)
+
+#DESCRIPTIVE ANALYSIS BY GROUP AND FOR ALL PARTICIPANTS (FOLLOW-UP 24 SEMANAS)
+
+Follow24SEX <- subset(data, time == 2)
+
+table.one.vars<- dput(names(Follow24SEX[c(5:16)]))
+
+Table1_group<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars ,strata="sex",Follow24SEX) 
+print(Table1_group,contDigits=2,missing=TRUE,quote=TRUE)
+
+Table1_all<-CreateTableOne(vars=table.one.vars, factorVars = table.one.catVars, data= Follow24SEX) 
+print(Table1_all,contDigits=2,missing=TRUE,quote=TRUE)
+
+TableCat <- Follow24SEX[c(2,3,4)] 
+colnames(TableCat)
+Table1_all<-CreateTableOne(factorVars=table.one.catVars, data= TableCat) 
+print(Table1_all,contDigits=1,missing=TRUE,quote=TRUE)
+summary(Table1_all)
+
+
+####### PRELIMINARY ANALYSIS WITHOUT MULTIPLE IMPUTATION ##########
+
+#DEPENDENT VARIABLE: Weight (PESO CORPORAL)
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(weight.2~trt+weight.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX) (PESO CORPORAL)
+trt.lm2 <- lm(weight.2~trt*sex+weight.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(weight.3~trt+weight.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(weight.3~trt*sex+weight.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: BMI (IMC)
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(BMI.2~trt+BMI.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(BMI.2~trt*sex+BMI.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(BMI.3~trt+BMI.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(BMI.3~trt*sex+BMI.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: waist (CIRCUNFERENCIA DE CINTURA)
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(waist.2~trt+waist.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(waist.2~trt*sex+waist.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(waist.3~trt+waist.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(waist.3~trt*sex+waist.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: hip (CIRCUNFERENCIA DE QUADRIL)
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(hip.2~trt+hip.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(hip.2~trt*sex+hip.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(hip.3~trt+hip.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(hip.3~trt*sex+hip.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: total_skinfold (SOMATORIO DE DOBRAS CUTANEAS)
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(total_skinfold.2~trt+total_skinfold.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(total_skinfold.2~trt*sex+total_skinfold.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(total_skinfold.3~trt+total_skinfold.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24: ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(total_skinfold.3~trt*sex+total_skinfold.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: BSQ
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(BSB.2~trt+BSB.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(BSB.2~trt*sex+BSB.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(BSB.3~trt+BSB.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(BSB.3~trt*sex+BSB.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: silhouette
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(silhouette.2~trt+silhouette.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(silhouette.2~trt*sex+silhouette.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(silhouette.3~trt+silhouette.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(silhouette.3~trt*sex+silhouette.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: Self_efficacy
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(self_efficacy.2~trt+self_efficacy.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(self_efficacy.2~trt*sex+self_efficacy.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(self_efficacy.3~trt+self_efficacy.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(self_efficacy.3~trt*sex+self_efficacy.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+#DEPENDENT VARIABLE: Self-Esteem
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(self_esteem.2~trt+self_esteem.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+
+#Time-point 12 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(self_esteem.2~trt*sex+self_esteem.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(self_esteem.3~trt+self_esteem.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(self_esteem.3~trt*sex+self_esteem.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#DEPENDENT VARIABLE: bullying
+
+#Time-point 12-weeks: ANCOVA
+
+trt.lm2 <- lm(bullying.2~trt+bullying.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 12 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(bullying.2~trt*sex+bullying.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+#Time-point 24-weeks: ANCOVA
+
+trt.lm2 <- lm(bullying.3~trt+bullying.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
+
+
+#Time-point 24 ANCOVA: #INTERACTION PLOT (EXERCISE EFFECTS MAY BE MODERATE BY SEX)
+trt.lm2 <- lm(bullying.3~trt*sex+bullying.1, wide.data)
+anova(trt.lm2)
+
+library(lsmeans)
+lsmeans(trt.lm2, ~trt|sex)
+lsmeans.2 <- lsmeans(trt.lm2, ~trt|sex)
+contrast(lsmeans.2, "pairwise", adjust = "none")
+contrast_of_interest <- contrast(lsmeans.2, "pairwise", adjust = "none", level = 0.95)
+ci <- confint(contrast_of_interest, level = 0.95)
+print(ci)
